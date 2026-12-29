@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "archiver3"
+description = "Encrypted, verified backups of folders into LUKS containers"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "George Mann" }]
+dynamic = ["version"]
+
+[project.scripts]
+archiver3 = "archiver3.cli:main"
+
+[project.urls]
+Source = "https://github.com/r3cgm/ArchiveR3"
+
+[tool.setuptools]
+packages = ["archiver3"]
+
+[tool.setuptools.dynamic]
+version = { attr = "archiver3.__version__" }
