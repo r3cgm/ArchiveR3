@@ -170,6 +170,16 @@ class Running(Folder):
         with self.assertRaisesRegex(ArchiverError, "is empty"):
             jobs.backup(c, "docs", self.top / "source", None)
 
+    def test_a_drive_that_shares_every_file_is_reported(self):
+        box = self.file("docs.luks")
+        box.chmod(0o600)
+        with self.assertNoLogs("archiver3"):
+            container.warn_if_shared(box)
+        box.chmod(0o644)
+        with self.assertLogs("archiver3", "WARNING") as logged:
+            container.warn_if_shared(box)
+        self.assertIn("decides file ownership itself", logged.output[0])
+
     def test_a_damaged_filesystem_is_never_reformatted(self):
         calls = []
 

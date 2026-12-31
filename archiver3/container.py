@@ -5,6 +5,7 @@
 
 import logging
 import os
+import stat
 import time
 from contextlib import contextmanager
 
@@ -76,6 +77,14 @@ def lock(name):
         status(device(name), "UNMAPPED", ACTION)
 
 
+def warn_if_shared(path):
+    """Some drives set their own owner and permissions on every file."""
+    info = path.stat()
+    if info.st_uid != os.geteuid() or stat.S_IMODE(info.st_mode) & 0o077:
+        log.warning("%s decides file ownership itself; other users there may "
+                    "be able to copy the container, but not read it", path.parent)
+
+
 def create(config, name, size):
     """Build under a temporary name, so a half-made container is never
     mistaken for a backup."""
@@ -90,6 +99,7 @@ def create(config, name, size):
         fd = os.open(partial, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
         with os.fdopen(fd, "wb") as f:
             f.truncate(size)
+        warn_if_shared(partial)
         status("Encrypting Volume", "IN PROGRESS", WARNING)
         run(["cryptsetup", "luksFormat", "--batch-mode", "--type", "luks2",
              "--key-file=-", partial], secret=config.passphrase())
