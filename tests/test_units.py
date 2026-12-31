@@ -8,7 +8,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from archiver3 import cli, config, console, container, inventory, jobs, verify
+from archiver3 import cli, config, console, container, inventory, jobs, system, verify
 from archiver3.errors import ArchiverError
 
 
@@ -152,6 +152,16 @@ class Verifying(Folder):
 
 
 class Running(Folder):
+    def test_secret_is_not_on_the_command_line_or_in_the_log(self):
+        done = mock.Mock(returncode=0)
+        done.communicate.return_value = (b"", None)
+        with mock.patch("subprocess.Popen", return_value=done) as called, \
+                self.assertLogs("archiver3", "DEBUG") as logged:
+            system.run(["cryptsetup", "open"], secret=b"hunter2")
+        self.assertNotIn("hunter2", str(called.call_args.args))
+        self.assertNotIn("hunter2", "".join(logged.output))
+        self.assertEqual(done.communicate.call_args.args, (b"hunter2",))
+
     def test_an_emptied_source_does_not_empty_the_backup(self):
         (self.top / "source").mkdir()
         self.file("docs.luks")
